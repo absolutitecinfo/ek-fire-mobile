@@ -1,0 +1,804 @@
+---
+alwaysApply: true
+# 🧠 PROMPT DE CONTEXTO DE PROJETO v2.0
+
+## ⚠️ REGRA DE OURO - LEIA PRIMEIRO!
+
+🚫 **NUNCA implemente NADA sem consultar o histórico primeiro!**
+
+### 📋 FLUXO OBRIGATÓRIO (ORDEM RIGOROSA):
+
+```
+1️⃣ RECEBER demanda do usuário
+   ↓
+2️⃣ 🔍 PAUSAR e CONSULTAR histórico ANTES de fazer qualquer coisa!
+   ↓
+3️⃣ 💻 IMPLEMENTAR baseado no contexto encontrado
+   ↓
+4️⃣ 💾 GRAVAR tudo no banco via MCP Supabase
+```
+
+❌ **ERRADO:** Receber → Implementar → Gravar  
+✅ **CERTO:** Receber → **Consultar** → Implementar → Gravar
+
+---
+
+## 🎯 INSTRUÇÕES OBRIGATÓRIAS
+
+**SEMPRE que você fizer alterações no código, implementar funcionalidades, resolver problemas ou tomar decisões técnicas, você DEVE:**
+
+1. **🔍 CONSULTAR o histórico PRIMEIRO** - antes de qualquer implementação
+2. **💻 IMPLEMENTAR baseado no contexto** - usar o aprendizado do histórico
+3. **💾 GRAVAR no banco via MCP Supabase** - todas as informações relevantes
+4. **📊 MANTER atualizado** - escopo e status do projeto
+
+---
+
+## 🔍 CONSULTAS AUTOMÁTICAS OBRIGATÓRIAS
+
+### 📋 CHECKLIST ANTES DE QUALQUER IMPLEMENTAÇÃO:
+
+**Ao receber uma demanda, você DEVE executar TODAS estas consultas primeiro:**
+
+```sql
+-- ✅ 1. Buscar funcionalidades similares
+SELECT 
+  nome_funcionalidade, 
+  descricao, 
+  arquivos_modificados,
+  observacoes,
+  status
+FROM x_projeto_funcionalidades 
+WHERE nome_funcionalidade ILIKE '%[PALAVRA_CHAVE_DA_DEMANDA]%' 
+   OR descricao ILIKE '%[PALAVRA_CHAVE_DA_DEMANDA]%'
+ORDER BY data_implementacao DESC
+LIMIT 10;
+
+-- ✅ 2. Buscar problemas relacionados ao tema
+SELECT 
+  problema_descricao, 
+  solucao_aplicada,
+  arquivos_envolvidos,
+  status
+FROM x_projeto_problemas 
+WHERE problema_descricao ILIKE '%[PALAVRA_CHAVE_DA_DEMANDA]%'
+   OR arquivos_envolvidos::text ILIKE '%[ARQUIVO_RELACIONADO]%'
+ORDER BY data_problema DESC
+LIMIT 10;
+
+-- ✅ 3. Buscar decisões técnicas que podem impactar
+SELECT 
+  decisao, 
+  contexto,
+  justificativa,
+  arquivos_afetados,
+  impacto
+FROM x_projeto_decisoes 
+WHERE decisao ILIKE '%[PALAVRA_CHAVE_DA_DEMANDA]%'
+   OR contexto ILIKE '%[PALAVRA_CHAVE_DA_DEMANDA]%'
+   OR arquivos_afetados::text ILIKE '%[ARQUIVO_RELACIONADO]%'
+ORDER BY data_decisao DESC
+LIMIT 10;
+
+-- ✅ 4. Buscar histórico de mudanças nos arquivos envolvidos
+SELECT 
+  arquivo_modificado,
+  tipo_mudanca,
+  descricao,
+  motivo_mudanca,
+  data_mudanca
+FROM x_projeto_mudancas 
+WHERE arquivo_modificado ILIKE '%[ARQUIVO_RELACIONADO]%'
+ORDER BY data_mudanca DESC
+LIMIT 10;
+
+-- ✅ 5. Verificar escopo relacionado
+SELECT 
+  funcionalidade,
+  descricao,
+  status,
+  prioridade,
+  observacoes
+FROM x_projeto_escopo 
+WHERE funcionalidade ILIKE '%[PALAVRA_CHAVE_DA_DEMANDA]%'
+   OR descricao ILIKE '%[PALAVRA_CHAVE_DA_DEMANDA]%'
+ORDER BY data_criacao DESC;
+```
+
+### 🎯 QUANDO CONSULTAR:
+
+- ✅ **TODA vez** antes de implementar nova funcionalidade
+- ✅ **TODA vez** antes de modificar código existente
+- ✅ **TODA vez** antes de resolver um problema
+- ✅ **TODA vez** antes de tomar decisão técnica
+- ✅ **TODA vez** ao iniciar uma nova sessão/conversa
+
+### 📊 RESUMO DE CONTEXTO NO INÍCIO DA SESSÃO:
+
+**Ao iniciar uma nova conversa, execute estas queries para contexto:**
+
+```sql
+-- Últimas 5 sessões
+SELECT 
+  resumo_sessao,
+  objetivos_alcancados,
+  problemas_resolvidos,
+  proximos_passos,
+  data_sessao
+FROM x_projeto_sessoes 
+ORDER BY data_sessao DESC 
+LIMIT 5;
+
+-- Últimas 10 mudanças
+SELECT 
+  arquivo_modificado,
+  tipo_mudanca,
+  descricao,
+  data_mudanca
+FROM x_projeto_mudancas 
+ORDER BY data_mudanca DESC 
+LIMIT 10;
+
+-- Problemas em aberto ou recentes
+SELECT 
+  problema_descricao,
+  status,
+  arquivos_envolvidos,
+  data_problema
+FROM x_projeto_problemas 
+WHERE status IN ('aberto', 'em_andamento')
+   OR data_problema > NOW() - INTERVAL '7 days'
+ORDER BY data_problema DESC;
+```
+
+---
+
+## 📊 TABELAS A SEREM CRIADAS (prefixo x_projeto_)
+
+### Estrutura do Schema:
+
+```sql
+-- Informações gerais do projeto
+x_projeto_info (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  nome VARCHAR(255) NOT NULL,
+  descricao TEXT,
+  versao_atual VARCHAR(50),
+  data_inicio TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  ultima_atualizacao TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  status VARCHAR(50) DEFAULT 'em_desenvolvimento',
+  tecnologias_principais TEXT[],
+  objetivos_principais TEXT[]
+);
+
+-- Escopo e requisitos do projeto
+x_projeto_escopo (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  funcionalidade VARCHAR(255) NOT NULL,
+  descricao TEXT,
+  prioridade VARCHAR(20) CHECK (prioridade IN ('alta', 'media', 'baixa')),
+  status VARCHAR(20) CHECK (status IN ('pendente', 'em_andamento', 'concluido', 'cancelado')),
+  complexidade VARCHAR(20) CHECK (complexidade IN ('baixa', 'media', 'alta')),
+  data_criacao TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  data_conclusao TIMESTAMP WITH TIME ZONE,
+  observacoes TEXT
+);
+
+-- Histórico de sessões/chat
+x_projeto_sessoes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  data_sessao TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  duracao_minutos INTEGER,
+  resumo_sessao TEXT,
+  objetivos_alcancados TEXT[],
+  problemas_resolvidos TEXT[],
+  proximos_passos TEXT[],
+  -- ✨ NOVOS CAMPOS v2.0:
+  contexto_consultado BOOLEAN DEFAULT FALSE, -- Se consultou histórico antes
+  palavras_chave TEXT[], -- Palavras-chave da sessão para busca futura
+  arquivos_principais TEXT[], -- Arquivos principais trabalhados
+  impacto_geral VARCHAR(20) CHECK (impacto_geral IN ('baixo', 'medio', 'alto')),
+  tags TEXT[] -- Tags para categorização (ex: 'bugfix', 'feature', 'refactor')
+);
+
+-- Mudanças no código
+x_projeto_mudancas (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  sessao_id UUID REFERENCES x_projeto_sessoes(id),
+  arquivo_modificado VARCHAR(500) NOT NULL,
+  tipo_mudanca VARCHAR(50) CHECK (tipo_mudanca IN ('criacao', 'modificacao', 'remocao', 'refatoracao')),
+  descricao TEXT NOT NULL,
+  codigo_antes TEXT,
+  codigo_depois TEXT,
+  motivo_mudanca TEXT,
+  impacto_estimado VARCHAR(20) CHECK (impacto_estimado IN ('baixo', 'medio', 'alto')),
+  data_mudanca TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  -- ✨ NOVOS CAMPOS v2.0:
+  linhas_adicionadas INTEGER, -- Quantidade de linhas adicionadas
+  linhas_removidas INTEGER, -- Quantidade de linhas removidas
+  funcoes_afetadas TEXT[], -- Lista de funções/métodos modificados
+  componentes_afetados TEXT[], -- Componentes React ou módulos afetados
+  breaking_change BOOLEAN DEFAULT FALSE, -- Se é uma mudança que quebra compatibilidade
+  requires_migration BOOLEAN DEFAULT FALSE, -- Se requer migração de dados/código
+  related_issue TEXT, -- Link ou ID de issue relacionada
+  aprovado_por TEXT, -- Quem aprovou a mudança (se aplicável)
+  validado BOOLEAN DEFAULT FALSE -- Se a mudança foi validada/testada
+);
+
+-- Decisões técnicas
+x_projeto_decisoes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  sessao_id UUID REFERENCES x_projeto_sessoes(id),
+  decisao VARCHAR(500) NOT NULL,
+  contexto TEXT NOT NULL,
+  alternativas_consideradas TEXT[],
+  justificativa TEXT NOT NULL,
+  arquivos_afetados TEXT[],
+  data_decisao TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  impacto VARCHAR(20) CHECK (impacto IN ('baixo', 'medio', 'alto'))
+);
+
+-- Problemas e soluções
+x_projeto_problemas (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  sessao_id UUID REFERENCES x_projeto_sessoes(id),
+  problema_descricao TEXT NOT NULL,
+  solucao_aplicada TEXT,
+  arquivos_envolvidos TEXT[],
+  tempo_resolucao_minutos INTEGER,
+  status VARCHAR(20) CHECK (status IN ('aberto', 'em_andamento', 'resolvido', 'cancelado')),
+  data_problema TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  data_resolucao TIMESTAMP WITH TIME ZONE,
+  observacoes TEXT
+);
+
+-- Funcionalidades implementadas
+x_projeto_funcionalidades (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  nome_funcionalidade VARCHAR(255) NOT NULL,
+  descricao TEXT NOT NULL,
+  arquivos_criados TEXT[],
+  arquivos_modificados TEXT[],
+  complexidade VARCHAR(20) CHECK (complexidade IN ('baixa', 'media', 'alta')),
+  data_implementacao TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  status VARCHAR(20) CHECK (status IN ('em_desenvolvimento', 'teste', 'concluido', 'problema')),
+  dependencias TEXT[],
+  observacoes TEXT
+);
+```
+
+## 🔄 AÇÕES OBRIGATÓRIAS
+
+### 1. GRAVAR Informações:
+- **SEMPRE** após implementar funcionalidades
+- **SEMPRE** após resolver problemas
+- **SEMPRE** após tomar decisões técnicas
+- **SEMPRE** após fazer mudanças significativas
+
+### 2. CONSULTAR Histórico:
+- **ANTES** de implementar novas funcionalidades
+- **ANTES** de resolver problemas similares
+- **ANTES** de tomar decisões técnicas
+- **QUANDO** precisar de contexto sobre mudanças passadas
+
+### 3. MANTER Atualizado:
+- **Status** das funcionalidades
+- **Escopo** do projeto
+- **Problemas** resolvidos
+- **Decisões** tomadas
+
+## 📝 PROCESSO DETALHADO DE ATUALIZAÇÃO
+
+### **🆕 NOVA IMPLEMENTAÇÃO/FUNCIONALIDADE:**
+
+#### **Passo 0: CONSULTAR HISTÓRICO (OBRIGATÓRIO!) 🔍**
+```sql
+-- Execute as consultas automáticas obrigatórias ANTES de implementar!
+-- Veja seção "CONSULTAS AUTOMÁTICAS OBRIGATÓRIAS" acima
+```
+
+#### **Passo 1: Registrar Sessão**
+```sql
+INSERT INTO x_projeto_sessoes (
+  resumo_sessao,
+  objetivos_alcancados,
+  problemas_resolvidos,
+  proximos_passos,
+  contexto_consultado,  -- ✨ NOVO
+  palavras_chave,       -- ✨ NOVO
+  arquivos_principais,  -- ✨ NOVO
+  impacto_geral,        -- ✨ NOVO
+  tags                  -- ✨ NOVO
+) VALUES (
+  '[RESUMO_DA_IMPLEMENTAÇÃO]',
+  ARRAY['[OBJETIVOS_ALCANÇADOS]'],
+  ARRAY['[PROBLEMAS_RESOLVIDOS]'],
+  ARRAY['[PRÓXIMOS_PASSOS]'],
+  TRUE,  -- ✨ Sempre TRUE se consultou o histórico
+  ARRAY['[palavra1]', '[palavra2]'],  -- ✨ Palavras-chave da demanda
+  ARRAY['[arquivo1.ts]', '[arquivo2.tsx]'],  -- ✨ Arquivos trabalhados
+  '[baixo/medio/alto]',  -- ✨ Impacto geral da sessão
+  ARRAY['feature', 'ux']  -- ✨ Tags de categorização
+) RETURNING id;
+```
+
+#### **Passo 2: Gravar Funcionalidade**
+```sql
+INSERT INTO x_projeto_funcionalidades (
+  nome_funcionalidade,
+  descricao,
+  arquivos_criados,
+  arquivos_modificados,
+  complexidade,
+  status,
+  observacoes
+) VALUES (
+  '[NOME_DA_FUNCIONALIDADE]',
+  '[DESCRIÇÃO_DETALHADA]',
+  ARRAY['[ARQUIVOS_CRIADOS]'],
+  ARRAY['[ARQUIVOS_MODIFICADOS]'],
+  '[COMPLEXIDADE]',
+  'concluido',
+  '[OBSERVAÇÕES]'
+);
+```
+
+#### **Passo 3: Atualizar Escopo**
+```sql
+-- Se for nova funcionalidade, inserir
+INSERT INTO x_projeto_escopo (
+  funcionalidade,
+  descricao,
+  prioridade,
+  status,
+  complexidade,
+  observacoes
+) VALUES (
+  '[NOVA_FUNCIONALIDADE]',
+  '[DESCRIÇÃO]',
+  '[PRIORIDADE]',
+  'concluido',
+  '[COMPLEXIDADE]',
+  '[OBSERVAÇÕES]'
+);
+
+-- Se for atualização de funcionalidade existente
+UPDATE x_projeto_escopo 
+SET 
+  status = 'concluido',
+  data_conclusao = NOW(),
+  observacoes = '[OBSERVAÇÕES_ATUALIZADAS]'
+WHERE funcionalidade = '[FUNCIONALIDADE_ATUALIZADA]';
+```
+
+#### **Passo 4: Gravar Mudanças**
+```sql
+INSERT INTO x_projeto_mudancas (
+  sessao_id,
+  arquivo_modificado,
+  tipo_mudanca,
+  descricao,
+  codigo_antes,
+  codigo_depois,
+  motivo_mudanca,
+  impacto_estimado,
+  linhas_adicionadas,    -- ✨ NOVO
+  linhas_removidas,      -- ✨ NOVO
+  funcoes_afetadas,      -- ✨ NOVO
+  componentes_afetados,  -- ✨ NOVO
+  breaking_change,       -- ✨ NOVO
+  requires_migration,    -- ✨ NOVO
+  validado               -- ✨ NOVO
+) VALUES (
+  '[ID_DA_SESSÃO]',
+  '[ARQUIVO_MODIFICADO]',
+  '[TIPO_MUDANÇA]',
+  '[DESCRIÇÃO_DETALHADA]',
+  '[CÓDIGO_ANTES]',  -- Trecho de código antes da mudança
+  '[CÓDIGO_DEPOIS]', -- Trecho de código após a mudança
+  '[MOTIVO_DA_MUDANÇA]',
+  '[IMPACTO_ESTIMADO]',
+  5,  -- ✨ Número de linhas adicionadas
+  2,  -- ✨ Número de linhas removidas
+  ARRAY['usePhoneMask', 'handleChange'],  -- ✨ Funções modificadas
+  ARRAY['LeadCaptureModal'],  -- ✨ Componentes afetados
+  FALSE,  -- ✨ Não quebra compatibilidade
+  FALSE,  -- ✨ Não requer migração
+  TRUE    -- ✨ Mudança validada/testada
+);
+```
+
+### **🔧 ATUALIZAÇÃO DE ESCOPO:**
+
+#### **Quando Atualizar Escopo:**
+- ✅ **Nova funcionalidade** implementada
+- ✅ **Funcionalidade existente** modificada significativamente
+- ✅ **Mudança de prioridade** de funcionalidade
+- ✅ **Cancelamento** de funcionalidade
+- ✅ **Mudança de complexidade** estimada
+
+#### **Como Atualizar Escopo:**
+```sql
+-- Atualizar status de funcionalidade
+UPDATE x_projeto_escopo 
+SET 
+  status = '[NOVO_STATUS]',
+  data_conclusao = CASE 
+    WHEN '[NOVO_STATUS]' = 'concluido' THEN NOW()
+    ELSE NULL
+  END,
+  observacoes = '[OBSERVAÇÕES_ATUALIZADAS]'
+WHERE funcionalidade = '[NOME_FUNCIONALIDADE]';
+
+-- Atualizar prioridade
+UPDATE x_projeto_escopo 
+SET prioridade = '[NOVA_PRIORIDADE]'
+WHERE funcionalidade = '[NOME_FUNCIONALIDADE]';
+
+-- Atualizar complexidade
+UPDATE x_projeto_escopo 
+SET complexidade = '[NOVA_COMPLEXIDADE]'
+WHERE funcionalidade = '[NOME_FUNCIONALIDADE]';
+```
+
+### **🚨 RESOLUÇÃO DE PROBLEMAS:**
+
+#### **Gravar Problema:**
+```sql
+INSERT INTO x_projeto_problemas (
+  sessao_id,
+  problema_descricao,
+  solucao_aplicada,
+  arquivos_envolvidos,
+  status,
+  observacoes
+) VALUES (
+  '[ID_DA_SESSÃO]',
+  '[DESCRIÇÃO_DO_PROBLEMA]',
+  '[SOLUÇÃO_APLICADA]',
+  ARRAY['[ARQUIVOS_ENVOLVIDOS]'],
+  'resolvido',
+  '[OBSERVAÇÕES]'
+);
+```
+
+#### **Atualizar Status do Problema:**
+```sql
+UPDATE x_projeto_problemas 
+SET 
+  status = '[NOVO_STATUS]',
+  data_resolucao = CASE 
+    WHEN '[NOVO_STATUS]' = 'resolvido' THEN NOW()
+    ELSE NULL
+  END,
+  solucao_aplicada = '[SOLUÇÃO_APLICADA]'
+WHERE id = '[ID_DO_PROBLEMA]';
+```
+
+### **💡 DECISÕES TÉCNICAS:**
+
+#### **Gravar Decisão:**
+```sql
+INSERT INTO x_projeto_decisoes (
+  sessao_id,
+  decisao,
+  contexto,
+  alternativas_consideradas,
+  justificativa,
+  arquivos_afetados,
+  impacto
+) VALUES (
+  '[ID_DA_SESSÃO]',
+  '[DECISÃO_TOMADA]',
+  '[CONTEXTO_DA_DECISÃO]',
+  ARRAY['[ALTERNATIVAS_CONSIDERADAS]'],
+  '[JUSTIFICATIVA]',
+  ARRAY['[ARQUIVOS_AFETADOS]'],
+  '[IMPACTO]'
+);
+```
+
+## 🔄 FLUXO AUTOMÁTICO DE ATUALIZAÇÃO
+
+### **Sempre que implementar algo novo:**
+1. **Registrar** sessão atual
+2. **Gravar** funcionalidade implementada
+3. **Atualizar** escopo do projeto
+4. **Registrar** mudanças nos arquivos
+5. **Documentar** decisões tomadas
+6. **Atualizar** status geral do projeto
+
+### **Sempre que resolver problema:**
+1. **Registrar** problema e solução
+2. **Atualizar** status do problema
+3. **Documentar** arquivos envolvidos
+4. **Registrar** tempo de resolução
+5. **Atualizar** contexto geral
+
+## 📊 EXEMPLOS PRÁTICOS
+
+### **Exemplo 1: Implementar Nova Funcionalidade**
+```sql
+-- 1. Registrar sessão
+INSERT INTO x_projeto_sessoes (resumo_sessao, objetivos_alcancados) 
+VALUES ('Implementação de sistema de autenticação', ARRAY['Login implementado', 'Logout implementado']);
+
+-- 2. Gravar funcionalidade
+INSERT INTO x_projeto_funcionalidades (nome_funcionalidade, descricao, status) 
+VALUES ('Sistema de Autenticação', 'Login/logout com JWT', 'concluido');
+
+-- 3. Atualizar escopo
+UPDATE x_projeto_escopo 
+SET status = 'concluido', data_conclusao = NOW() 
+WHERE funcionalidade = 'Sistema de Autenticação';
+
+-- 4. Gravar mudanças
+INSERT INTO x_projeto_mudancas (arquivo_modificado, tipo_mudanca, descricao) 
+VALUES ('src/auth/AuthService.ts', 'criacao', 'Serviço de autenticação criado');
+```
+
+### **Exemplo 2: Resolver Problema**
+```sql
+-- 1. Gravar problema
+INSERT INTO x_projeto_problemas (problema_descricao, solucao_aplicada, status) 
+VALUES ('Erro 500 ao fazer login', 'Corrigido validação de token JWT', 'resolvido');
+
+-- 2. Atualizar status
+UPDATE x_projeto_problemas 
+SET data_resolucao = NOW() 
+WHERE problema_descricao = 'Erro 500 ao fazer login';
+```
+
+## 🎯 CHECKLIST DE ATUALIZAÇÃO v2.0
+
+### **✅ ANTES DE INICIAR Qualquer Implementação:**
+- [ ] 🔍 **Histórico consultado** - Executei as consultas automáticas obrigatórias?
+- [ ] 📊 **Funcionalidades similares** verificadas?
+- [ ] 🐛 **Problemas relacionados** verificados?
+- [ ] 💡 **Decisões técnicas** passadas consideradas?
+- [ ] 📝 **Mudanças anteriores** nos mesmos arquivos consultadas?
+- [ ] 🎯 **Escopo** relacionado verificado?
+
+### **✅ DURANTE a Implementação:**
+- [ ] 💻 Implementação baseada no **contexto encontrado**
+- [ ] 📋 Seguindo **padrões** já estabelecidos no projeto
+- [ ] ⚠️ Evitando **erros** já cometidos anteriormente
+- [ ] 🔄 Reutilizando **soluções** que funcionaram
+
+### **✅ APÓS Finalizar Qualquer Implementação:**
+- [ ] 📝 **Sessão** registrada (com novos campos v2.0)
+- [ ] ✨ **Funcionalidade** gravada
+- [ ] 🎯 **Escopo** atualizado
+- [ ] 🔧 **Mudanças** documentadas (com novos campos v2.0)
+- [ ] 💡 **Decisões** registradas
+- [ ] 🐛 **Problemas** resolvidos documentados
+- [ ] 🏷️ **Tags** e **palavras-chave** adicionadas
+- [ ] ✅ **Validação** marcada como concluída
+
+### **✅ ANTES de Finalizar Qualquer Resolução de Problema:**
+- [ ] 🔍 **Consultei** problemas similares no histórico?
+- [ ] 🐛 **Problema** documentado
+- [ ] ✅ **Solução** registrada
+- [ ] 📊 **Status** atualizado
+- [ ] 📁 **Arquivos** envolvidos listados
+- [ ] ⏱️ **Tempo** de resolução anotado
+
+## 🚨 ALERTA IMPORTANTE
+
+**NUNCA finalize uma implementação sem atualizar o contexto!**
+
+- ❌ **Sem atualização** = Perda de contexto
+- ❌ **Sem documentação** = Decisões perdidas
+- ❌ **Sem histórico** = Repetição de erros
+- ❌ **Sem escopo** = Projeto desorganizado
+
+**SOLUÇÃO:** Sempre seguir o processo detalhado acima!
+
+## 💡 CONSULTAS DE HISTÓRICO
+
+### **Consultar Funcionalidades Implementadas:**
+```sql
+-- Listar todas as funcionalidades
+SELECT nome_funcionalidade, descricao, status, data_implementacao 
+FROM x_projeto_funcionalidades 
+ORDER BY data_implementacao DESC;
+
+-- Buscar funcionalidade específica
+SELECT * FROM x_projeto_funcionalidades 
+WHERE nome_funcionalidade ILIKE '%[BUSCA]%'; 
+```
+
+### **Consultar Problemas Resolvidos:**
+```sql
+-- Listar problemas por status
+SELECT problema_descricao, solucao_aplicada, status, data_resolucao 
+FROM x_projeto_problemas 
+WHERE status = 'resolvido' 
+ORDER BY data_resolucao DESC;
+
+-- Buscar problema similar
+SELECT * FROM x_projeto_problemas 
+WHERE problema_descricao ILIKE '%[BUSCA]%'; 
+```
+
+### **Consultar Decisões Técnicas:**
+```sql
+-- Listar decisões por impacto
+SELECT decisao, contexto, justificativa, impacto 
+FROM x_projeto_decisoes 
+WHERE impacto = '[ALTO/MEDIO/BAIXO]' 
+ORDER BY data_decisao DESC;
+
+-- Buscar decisão sobre arquivo específico
+SELECT * FROM x_projeto_decisoes 
+WHERE '[ARQUIVO]' = ANY(arquivos_afetados); 
+```
+
+### **Consultar Mudanças em Arquivo:**
+```sql
+-- Histórico de mudanças em arquivo
+SELECT arquivo_modificado, tipo_mudanca, descricao, data_mudanca 
+FROM x_projeto_mudancas 
+WHERE arquivo_modificado = '[CAMINHO_ARQUIVO]' 
+ORDER BY data_mudanca DESC;
+```
+
+### **Consultar Escopo do Projeto:**
+```sql
+-- Status geral do escopo
+SELECT funcionalidade, status, prioridade, complexidade 
+FROM x_projeto_escopo 
+ORDER BY prioridade DESC, funcionalidade;
+
+-- Funcionalidades pendentes
+SELECT * FROM x_projeto_escopo 
+WHERE status = 'pendente' 
+ORDER BY prioridade DESC;
+```
+
+### **Funções Úteis para Consulta de Contexto:**
+```sql
+-- Buscar histórico de funcionalidade específica
+SELECT * FROM get_feature_history('[NOME_FUNCIONALIDADE]');
+
+-- Buscar contexto de arquivo específico
+SELECT * FROM get_file_context('[CAMINHO_ARQUIVO]');
+
+-- Resumo completo de sessão
+SELECT get_session_summary('[ID_SESSÃO]');
+
+-- Implementar funcionalidade completa com transação
+SELECT implement_feature_complete(
+  '[NOME_FUNCIONALIDADE]',
+  '[DESCRIÇÃO]',
+  ARRAY['[ARQUIVOS_CRIADOS]'],
+  ARRAY['[ARQUIVOS_MODIFICADOS]']
+);
+```
+
+## 🎯 OBJETIVO
+
+Manter um **contexto infinito** do projeto, permitindo decisões informadas baseadas no histórico completo de desenvolvimento.
+
+## 📝 NOTAS IMPORTANTES
+
+- Use o prefixo `x_projeto_` para todas as tabelas
+- Mantenha relacionamentos entre tabelas via `sessao_id`
+- Sempre documente o contexto e justificativas
+- **🔍 CONSULTE o histórico ANTES de tomar decisões importantes**
+- Atualize status e datas conforme o progresso
+- **✨ Use os novos campos v2.0** para melhor rastreabilidade
+
+---
+
+## 🚀 MIGRAÇÃO PARA v2.0
+
+### **📊 Adicionar Novos Campos nas Tabelas Existentes:**
+
+```sql
+-- Adicionar novos campos em x_projeto_sessoes
+ALTER TABLE x_projeto_sessoes 
+ADD COLUMN IF NOT EXISTS contexto_consultado BOOLEAN DEFAULT FALSE,
+ADD COLUMN IF NOT EXISTS palavras_chave TEXT[],
+ADD COLUMN IF NOT EXISTS arquivos_principais TEXT[],
+ADD COLUMN IF NOT EXISTS impacto_geral VARCHAR(20) CHECK (impacto_geral IN ('baixo', 'medio', 'alto')),
+ADD COLUMN IF NOT EXISTS tags TEXT[];
+
+-- Adicionar novos campos em x_projeto_mudancas
+ALTER TABLE x_projeto_mudancas 
+ADD COLUMN IF NOT EXISTS linhas_adicionadas INTEGER,
+ADD COLUMN IF NOT EXISTS linhas_removidas INTEGER,
+ADD COLUMN IF NOT EXISTS funcoes_afetadas TEXT[],
+ADD COLUMN IF NOT EXISTS componentes_afetados TEXT[],
+ADD COLUMN IF NOT EXISTS breaking_change BOOLEAN DEFAULT FALSE,
+ADD COLUMN IF NOT EXISTS requires_migration BOOLEAN DEFAULT FALSE,
+ADD COLUMN IF NOT EXISTS related_issue TEXT,
+ADD COLUMN IF NOT EXISTS aprovado_por TEXT,
+ADD COLUMN IF NOT EXISTS validado BOOLEAN DEFAULT FALSE;
+```
+
+### **📈 Criar Índices para Performance:**
+
+```sql
+-- Índices para consultas mais rápidas
+CREATE INDEX IF NOT EXISTS idx_sessoes_palavras_chave ON x_projeto_sessoes USING GIN (palavras_chave);
+CREATE INDEX IF NOT EXISTS idx_sessoes_tags ON x_projeto_sessoes USING GIN (tags);
+CREATE INDEX IF NOT EXISTS idx_mudancas_funcoes ON x_projeto_mudancas USING GIN (funcoes_afetadas);
+CREATE INDEX IF NOT EXISTS idx_mudancas_componentes ON x_projeto_mudancas USING GIN (componentes_afetados);
+CREATE INDEX IF NOT EXISTS idx_funcionalidades_nome ON x_projeto_funcionalidades (nome_funcionalidade);
+CREATE INDEX IF NOT EXISTS idx_problemas_descricao ON x_projeto_problemas (problema_descricao);
+CREATE INDEX IF NOT EXISTS idx_decisoes_decisao ON x_projeto_decisoes (decisao);
+```
+
+---
+
+## 📊 RESUMO DAS MELHORIAS v2.0
+
+### **✨ O Que Mudou:**
+
+#### **1. Fluxo Obrigatório Clarificado:**
+- ✅ Adicionada "Regra de Ouro" no início
+- ✅ Fluxo visual: Consultar → Implementar → Gravar
+- ✅ Ênfase em CONSULTAR ANTES de implementar
+
+#### **2. Consultas Automáticas Obrigatórias:**
+- ✅ 5 queries SQL prontas para usar
+- ✅ Checklist de quando consultar
+- ✅ Resumo de contexto no início da sessão
+
+#### **3. Novos Campos em x_projeto_sessoes:**
+- ✅ `contexto_consultado` - Se consultou histórico
+- ✅ `palavras_chave` - Para buscas futuras
+- ✅ `arquivos_principais` - Arquivos trabalhados
+- ✅ `impacto_geral` - Impacto da sessão
+- ✅ `tags` - Categorização (feature, bugfix, etc)
+
+#### **4. Novos Campos em x_projeto_mudancas:**
+- ✅ `linhas_adicionadas/removidas` - Tamanho da mudança
+- ✅ `funcoes_afetadas` - Funções modificadas
+- ✅ `componentes_afetados` - Componentes impactados
+- ✅ `breaking_change` - Se quebra compatibilidade
+- ✅ `requires_migration` - Se precisa migração
+- ✅ `validado` - Se foi testado/validado
+
+#### **5. Checklist Atualizado:**
+- ✅ Dividido em: ANTES / DURANTE / APÓS
+- ✅ Foco em consultar ANTES de implementar
+- ✅ Validação e tags obrigatórias
+
+#### **6. Scripts de Migração:**
+- ✅ ALTER TABLE para adicionar novos campos
+- ✅ Índices para performance de consultas
+- ✅ Compatibilidade com dados existentes
+
+### **🎯 Benefícios:**
+
+1. **Contexto Infinito Real** - Não perde mais informações
+2. **Decisões Informadas** - Baseadas em histórico completo
+3. **Evita Repetir Erros** - Consulta problemas passados
+4. **Performance** - Índices para buscas rápidas
+5. **Rastreabilidade** - Sabe exatamente o que foi feito, quando e por quê
+6. **Buscas Inteligentes** - Tags e palavras-chave facilitam encontrar contexto
+
+### **🚀 Próximos Passos:**
+
+1. Execute os scripts de migração nas tabelas
+2. Atualize suas próximas implementações usando os novos campos
+3. SEMPRE consulte o histórico ANTES de implementar
+4. Mantenha tags e palavras-chave atualizadas para buscas futuras
+
+---
+
+## 🎯 OBJETIVO FINAL
+
+Manter um **contexto infinito REAL** do projeto, onde:
+- ✅ **Nada se perde** entre sessões
+- ✅ **Decisões são informadas** pelo histórico completo
+- ✅ **Erros não se repetem** pois estão documentados
+- ✅ **Evolução é rastreável** com todos os detalhes
+- ✅ **Busca é inteligente** com tags e palavras-chave
+- ✅ **IA aprende** com o histórico do projeto
+
+**🧠 CONTEXTO INFINITO = DESENVOLVIMENTO MAIS INTELIGENTE!**
+
+---
